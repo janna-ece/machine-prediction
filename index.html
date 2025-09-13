@@ -1,0 +1,1506 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Machine Fault & Safety Prediction System</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --info: darkblue;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --background: #f5f7fb;
+            --card-bg: #ffffff;
+            --text: #333333;
+            --border: #dee2e6;
+        }
+
+        .dark-mode {
+            --background: #121212;
+            --card-bg: #1e1e1e;
+            --text: #f5f5f5;
+            --border: #444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(to bottom, black, darkblue);
+            color: white;
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .sidebar-header h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 20px 0;
+            flex-grow: 1;
+        }
+
+        .sidebar-menu li {
+            padding: 12px 20px;
+            margin: 5px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+
+        .sidebar-menu li.active {
+            background-color: rgba(255, 255, 255, 0.1);
+            border-left-color: white;
+        }
+
+        .sidebar-menu li:hover {
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-footer {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-bar {
+            display: flex;
+            align-items: center;
+            background-color: var(--card-bg);
+            border-radius: 30px;
+            padding: 8px 15px;
+            width: 300px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-bar input {
+            border: none;
+            background: transparent;
+            outline: none;
+            width: 100%;
+            color: var(--text);
+            margin-left: 10px;
+        }
+
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .theme-toggle {
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Dashboard Cards */
+        .dashboard-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 5px;
+        }
+
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .card-trend {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.9rem;
+        }
+
+        /* Machine Types */
+        .machine-types {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .machine-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+
+        .machine-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .machine-image {
+            height: 160px;
+            background-color: #e9ecef;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            color: #6c757d;
+        }
+
+        .machine-info {
+            padding: 20px;
+        }
+
+        .machine-title {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .machine-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .machine-stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        .view-details-btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        /* Charts */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-container {
+            height: 250px;
+            position: relative;
+        }
+
+        /* Alerts */
+        .alerts-container {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background-color: #f8f9fa;
+        }
+
+        .alert.critical {
+            background-color: rgba(247, 37, 133, 0.1);
+            border-left: 4px solid var(--danger);
+        }
+
+        .alert.warning {
+            background-color: rgba(248, 150, 30, 0.1);
+            border-left: 4px solid var(--warning);
+        }
+
+        .alert.normal {
+            background-color: rgba(76, 201, 240, 0.1);
+            border-left: 4px solid var(--success);
+        }
+
+        .alert-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.2rem;
+        }
+
+        .critical .alert-icon {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .warning .alert-icon {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .normal .alert-icon {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .alert-content {
+            flex-grow: 1;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .alert-desc {
+            font-size: 0.9rem;
+            color: #6c757d;
+        }
+
+        .alert-time {
+            font-size: 0.8rem;
+            color: #6c757d;
+        }
+
+        /* Maintenance */
+        .maintenance-info {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .maintenance-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .maintenance-item:last-child {
+            border-bottom: none;
+        }
+
+        .maintenance-label {
+            color: #6c757d;
+        }
+
+        .maintenance-value {
+            font-weight: 500;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .status.healthy {
+            background-color: rgba(76, 201, 240, 0.2);
+            color: var(--success);
+        }
+
+        .status.warning {
+            background-color: rgba(248, 150, 30, 0.2);
+            color: var(--warning);
+        }
+
+        .status.critical {
+            background-color: rgba(247, 37, 133, 0.2);
+            color: var(--danger);
+        }
+
+        /* Login Page */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, black, darkblue);
+            padding: 20px;
+        }
+
+        .login-card {
+            background-color: white;
+            border-radius: 10px;
+            padding: 30px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .login-logo h1 {
+            color: darkblue;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-size: 1rem;
+            background-color: var(--card-bg);
+            color: var(--text);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background-color: darkblue;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .login-btn:hover {
+            background-color:darkblue;
+        }
+
+        /* Add Machine Form */
+        .form-container {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-title {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+
+        /* Page Navigation */
+        .page-navigation {
+            display: none;
+        }
+
+        /* Analytics Styles */
+        .analytics-selection {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            margin-bottom: 30px;
+        }
+
+        .analytics-charts {
+            display: none;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                padding: 10px;
+            }
+            
+            .sidebar-menu {
+                display: flex;
+                overflow-x: auto;
+                padding: 10px 0;
+            }
+            
+            .sidebar-menu li {
+                padding: 10px 15px;
+                border-left: none;
+                border-bottom: 4px solid transparent;
+            }
+            
+            .sidebar-menu li.active {
+                border-left: none;
+                border-bottom-color: white;
+            }
+            
+            .search-bar {
+                width: 200px;
+            }
+        }
+
+        @media (max-width: 576px) {
+            .dashboard-cards {
+                grid-template-columns: 1fr;
+            }
+            
+            .machine-types {
+                grid-template-columns: 1fr;
+            }
+            
+            .search-bar {
+                display: none;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Page (Initially visible) -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <div class="login-logo">
+                <h1 class="main"><i class="fas fa-industry"></i> MachineSafe</h1>
+                <p>Fault Prediction & Safety System</p>
+            </div>
+            <div class="form-group">
+                <label for="userId">User ID</label>
+                <input type="text" id="userId" placeholder="Enter your user ID">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password">
+            </div>
+            <button class="login-btn" onclick="login()">Login</button>
+        </div>
+    </div>
+
+    <!-- Main Dashboard (Initially hidden) -->
+    <div id="dashboard" class="container" style="display: none;">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <h2><i class="fas fa-industry"></i> MachineSafe</h2>
+            </div>
+            <ul class="sidebar-menu">
+                <li class="active" onclick="showPage('dashboardPage')"><i class="fas fa-th-large"></i> Dashboard</li>
+                <li onclick="showPage('machineTypesPage')"><i class="fas fa-cogs"></i> Machines</li>
+                <li onclick="showPage('analyticsPage')"><i class="fas fa-chart-line"></i> Analytics</li>
+                <li onclick="showPage('alertsPage')"><i class="fas fa-bell"></i> Alerts</li>
+                <li onclick="showPage('maintenancePage')"><i class="fas fa-wrench"></i> Maintenance</li>
+   
+            </ul>
+
+            <div class="sidebar-footer">
+                <div class="user-profile">
+                    <div class="user-avatar">JD</div>
+                    <div class="user-info">
+                        <div class="user-name">John Doe</div>
+                        <div class="user-role">Admin</div>
+                    </div>
+                </div>
+                <div class="logout" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <div class="user-actions">
+                    <div class="theme-toggle" onclick="toggleTheme()">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                    <div class="notifications">
+                        <i class="fas fa-bell"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Page -->
+            <div id="dashboardPage" class="page-navigation">
+                <!-- Dashboard Overview -->
+                <h2 style="margin-bottom: 20px;">Dashboard Overview</h2>
+                <div class="dashboard-cards">
+                    <div class="card stat-card">
+                        <div class="card-icon" style="background-color: rgba(67, 97, 238, 0.1); color: var(--primary);">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <div class="card-title">Total Machines</div>
+                        <div class="card-value">42</div>
+                        <div class="card-trend">
+                            <i class="fas fa-arrow-up" style="color: green;"></i>
+                            <span style="color: green;">+5% from last month</span>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="card-icon" style="background-color: rgba(76, 201, 240, 0.1); color: var(--success);">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="card-title">Healthy Machines</div>
+                        <div class="card-value">35</div>
+                        <div class="card-trend">
+                            <i class="fas fa-arrow-up" style="color: green;"></i>
+                            <span style="color: green;">+8% from last month</span>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="card-icon" style="background-color: rgba(248, 150, 30, 0.1); color: var(--warning);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="card-title">Warning Machines</div>
+                        <div class="card-value">5</div>
+                        <div class="card-trend">
+                            <i class="fas fa-arrow-down" style="color: red;"></i>
+                            <span style="color: red;">-2% from last month</span>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="card-icon" style="background-color: rgba(247, 37, 133, 0.1); color: var(--danger);">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="card-title">Faulty Machines</div>
+                        <div class="card-value">2</div>
+                        <div class="card-trend">
+                            <i class="fas fa-arrow-down" style="color: red;"></i>
+                            <span style="color: red;">-3% from last month</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Overview -->
+                <h2 style="margin-bottom: 20px;">Quick Overview</h2>
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Overall Machine Health</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="overallHealthChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-title">
+                            <span>Monthly Fault Trends</span>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="faultTrendsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Machine Types Page -->
+            <div id="machineTypesPage" class="page-navigation">
+                <h2 style="margin-bottom: 20px;">Machine Types</h2>
+                
+                <div class="page-actions" style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+                    <button class="btn btn-primary" onclick="showPage('addMachinePage')">
+                        <i class="fas fa-plus"></i> Add New Machine
+                    </button>
+                </div>
+                    <div class="machine-card">
+                        <div class="machine-image">
+                            <i class="fas fa-cog"></i>
+                        </div>
+                        <div class="machine-info">
+                            <h3 class="machine-title">Motor</h3>
+                            <div class="machine-stats">
+                                <div class="machine-stat">
+                                    <div class="stat-value">10</div>
+                                    <div class="stat-label">Total</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--success);">8</div>
+                                    <div class="stat-label">Healthy</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--warning);">2</div>
+                                    <div class="stat-label">Warning</div>
+                                </div>
+                            </div>
+                            <button class="view-details-btn" onclick="showPage('machineDetailsPage')">View Details</button>
+                        </div>
+                    </div>
+                    
+                    <div class="machine-card">
+                        <div class="machine-image">
+                            <i class="fas fa-tint"></i>
+                        </div>
+                        <div class="machine-info">
+                            <h3 class="machine-title">Pump</h3>
+                            <div class="machine-stats">
+                                <div class="machine-stat">
+                                    <div class="stat-value">6</div>
+                                    <div class="stat-label">Total</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--success);">5</div>
+                                    <div class="stat-label">Healthy</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--warning);">1</div>
+                                    <div class="stat-label">Warning</div>
+                                </div>
+                            </div>
+                            <button class="view-details-btn" onclick="showPage('machineDetailsPage')">View Details</button>
+                        </div>
+                    </div>
+                    <div class="machine-card">
+                        <div class="machine-image">
+                            <i class="fas fa-compress-arrows-alt"></i>
+                        </div>
+                        <div class="machine-info">
+                            <h3 class="machine-title">Compressor</h3>
+                            <div class="machine-stats">
+                                <div class="machine-stat">
+                                    <div class="stat-value">2</div>
+                                    <div class="stat-label">Total</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--success);">1</div>
+                                    <div class="stat-label">Healthy</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--danger);">1</div>
+                                    <div class="stat-label">Faulty</div>
+                                </div>
+                            </div>
+                            <button class="view-details-btn" onclick="showPage('machineDetailsPage')">View Details</button>
+                        </div>
+                    </div>
+                    <div class="machine-card">
+                        <div class="machine-image">
+                            <i class="fas fa-conveyor-belt"></i>
+                        </div>
+                        <div class="machine-info">
+                            <h3 class="machine-title">Conveyor</h3>
+                            <div class="machine-stats">
+                                <div class="machine-stat">
+                                    <div class="stat-value">5</div>
+                                    <div class="stat-label">Total</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--success);">3</div>
+                                    <div class="stat-label">Healthy</div>
+                                </div>
+                                <div class="machine-stat">
+                                    <div class="stat-value" style="color: var(--warning);">2</div>
+                                    <div class="stat-label">Warning</div>
+                                </div>
+                            </div>
+                            <button class="view-details-btn" onclick="showPage('machineDetailsPage')">View Details</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add Machine Page -->
+            <div id="addMachinePage" class="page-navigation">
+                <h2 class="form-title"><i class="fas fa-plus"></i> Add New Machine</h2>
+                
+                <div class="form-container">
+                    <form id="addMachineForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="machineName">Machine Name</label>
+                                <input type="text" id="machineName" placeholder="Enter machine name" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="machineType">Machine Type</label>
+                                <select id="machineType" required>
+                                    <option value="">Select machine type</option>
+                                    <option value="motor">Motor</option>
+                                    <option value="pump">Pump</option>
+                                    <option value="compressor">Compressor</option>
+                                    <option value="conveyor">Conveyor</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="machineId">Machine ID</label>
+                                <input type="text" id="machineId" placeholder="Enter unique machine ID" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="manufacturer">Manufacturer</label>
+                                <input type="text" id="manufacturer" placeholder="Enter manufacturer name">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="installationDate">Installation Date</label>
+                                <input type="date" id="installationDate" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="lastMaintenance">Last Maintenance Date</label>
+                                <input type="date" id="lastMaintenance">
+                            </div>
+                        </div>
+                        
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="status">Current Status</label>
+                                <select id="status" required>
+                                    <option value="healthy">Healthy</option>
+                                    <option value="warning">Warning</option>
+                                    <option value="critical">Critical</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="location">Location</label>
+                                <input type="text" id="location" placeholder="Enter machine location">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="specifications">Specifications</label>
+                            <textarea id="specifications" rows="3" placeholder="Enter machine specifications"></textarea>
+                        </div>
+                        
+                        <div class="form-actions">
+                            <button type="button" class="btn btn-secondary" onclick="showPage('machineTypesPage')">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Machine
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Machine Details Page -->
+            <div id="machineDetailsPage" class="page-navigation">
+                <h2 style="margin-bottom: 20px;">Machine Information</h2>
+                <div class="machine-info">
+                    <p><strong>Machine ID:</strong> MTR-007</p>
+                    <p><strong>Type:</strong> Motor</p>
+                    <p><strong>Manufacturer:</strong> Siemens</p>
+                    <p><strong>Installation Date:</strong> Jan 15, 2022</p>
+                    <p><strong>Location:</strong> CBE</p>
+                </div>
+
+                <button class="btn btn-secondary" onclick="showPage('machineTypesPage')">
+                    <i class="fas fa-arrow-left"></i> Back to Machines
+                </button>
+            </div>
+
+            <!-- Analytics Page -->
+            <div id="analyticsPage" class="page-navigation">
+                <h2 style="margin-bottom: 20px;">Analytics</h2>
+
+                <!-- Machine Selection -->
+                <div class="analytics-selection">
+                    <div class="form-group">
+                        <label for="machineSelect"><strong>Select Machine:</strong></label>
+                        <select id="machineSelect" onchange="loadAnalytics()">
+                            <option value="all">All Machines</option>
+                            <option value="iron-box">Iron Box</option>
+                            <option value="motor">Motor</option>
+                            <option value="fan">Fan</option>
+                            <option value="pump">Pump</option>
+                            <option value="compressor">Compressor</option>
+                            <option value="conveyor">Conveyor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Charts Container -->
+                <div id="analyticsCharts" class="analytics-charts">
+                    <h3 id="analyticsTitle" style="margin-bottom: 20px;">Performance Metrics</h3>
+                    
+                    <div class="charts-container">
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Temperature</span>
+                                <span class="status warning">Warning</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="temperatureChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Vibration Level</span>
+                                <span class="status warning">Warning</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="vibrationChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Power Consumption</span>
+                                <span class="status healthy">Normal</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="powerChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Voltage</span>
+                                <span class="status healthy">Normal</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="voltageChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Current Consumption</span>
+                                <span class="status critical">Critical</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="currentChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-title">
+                                <span>Efficiency</span>
+                                <span class="status healthy">Normal</span>
+                            </div>
+                            <div class="chart-container">
+                                <canvas id="efficiencyChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alerts Page -->
+            <div id="alertsPage" class="page-navigation">
+                <h2 style="margin-bottom: 20px;">Alerts & Notifications</h2>
+                
+                <div class="alerts-container">
+                    <div class="alert critical">
+                        <div class="alert-icon">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">High Vibration Detected</div>
+                            <div class="alert-desc">Motor #7 has exceeded vibration threshold (5.2mm/s)</div>
+                        </div>
+                        <div class="alert-time">10 min ago</div>
+                    </div>
+                    <div class="alert warning">
+                        <div class="alert-icon">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Current Fluctuation</div>
+                            <div class="alert-desc">Pump #3 shows irregular current consumption pattern</div>
+                        </div>
+                        <div class="alert-time">45 min ago</div>
+                    </div>
+                    <div class="alert normal">
+                        <div class="alert-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Maintenance Completed</div>
+                            <div class="alert-desc">Fan #5 maintenance completed successfully</div>
+                        </div>
+                        <div class="alert-time">2 hours ago</div>
+                    </div>
+                    <div class="alert warning">
+                        <div class="alert-icon">
+                            <i class="fas fa-thermometer-half"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Temperature Rise</div>
+                            <div class="alert-desc">Compressor #2 temperature is 15% above normal</div>
+                        </div>
+                        <div class="alert-time">5 hours ago</div>
+                    </div>
+                    <div class="alert critical">
+                        <div class="alert-icon">
+                            <i class="fas fa-skull-crossbones"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Safety Violation</div>
+                            <div class="alert-desc">Operator detected in restricted area near Conveyor #4</div>
+                        </div>
+                        <div class="alert-time">1 day ago</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Maintenance Page -->
+            <div id="maintenancePage" class="page-navigation">
+                <h2 style="margin-bottom: 20px;">Maintenance Information</h2>
+                
+                <div class="maintenance-info">
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Last Maintenance Date</div>
+                        <div class="maintenance-value">May 15, 2023</div>
+                    </div>
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Next Maintenance Due</div>
+                        <div class="maintenance-value">June 15, 2023 <span class="status warning">Due in 10 days</span></div>
+                    </div>
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Current Machine Working Type</div>
+                        <div class="maintenance-value">Production Mode</div>
+                    </div>
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Health Status</div>
+                        <div class="maintenance-value"><span class="status healthy">Healthy</span></div>
+                    </div>
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Fault Prediction</div>
+                        <div class="maintenance-value">Low risk (12% confidence)</div>
+                    </div>
+                    <div class="maintenance-item">
+                        <div class="maintenance-label">Maintenance History</div>
+                        <div class="maintenance-value">
+                            <button class="btn btn-primary" onclick="viewMaintenanceHistory()">
+                                <i class="fas fa-history"></i> View History
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <h2 style="margin: 30px 0 20px;">Scheduled Maintenance</h2>
+                
+                <div class="alerts-container">
+                    <div class="alert warning">
+                        <div class="alert-icon">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Motor #3 Maintenance Due</div>
+                            <div class="alert-desc">Scheduled for June 10, 2023</div>
+                        </div>
+                        <div class="alert-time">5 days remaining</div>
+                    </div>
+                    <div class="alert normal">
+                        <div class="alert-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Pump #2 Maintenance Completed</div>
+                            <div class="alert-desc">Completed on May 28, 2023</div>
+                        </div>
+                        <div class="alert-time">View report</div>
+                    </div>
+                    <div class="alert warning">
+                        <div class="alert-icon">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <div class="alert-content">
+                            <div class="alert-title">Conveyor #5 Maintenance Due</div>
+                            <div class="alert-desc">Scheduled for June 18, 2023</div>
+                        </div>
+                        <div class="alert-time">13 days remaining</div>
+                    </div>
+                </div>
+            </div>
+    
+    <script>
+        // Theme toggle functionality
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const icon = document.querySelector('.theme-toggle i');
+            if (document.body.classList.contains('dark-mode')) {
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            } else {
+                icon.classList.remove('fa-sun');
+                icon.classList.add('fa-moon');
+            }
+        }
+
+        // Login functionality
+        function login() {
+            const userId = document.getElementById('userId').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (userId && password) {
+                // Hide login page, show dashboard
+                document.getElementById('loginPage').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'flex';
+                
+                // Update user info in sidebar
+                const userNameElem = document.querySelector('.sidebar-footer .user-name');
+                const userAvatarElem = document.querySelector('.sidebar-footer .user-avatar');
+                
+                if (userNameElem) userNameElem.textContent = userId;
+                if (userAvatarElem) userAvatarElem.textContent = getInitials(userId);
+                
+                // Show dashboard page
+                showPage('dashboardPage');
+                
+                // Initialize charts
+                initializeCharts();
+            } else {
+                alert("Please enter both User ID and Password");
+            }
+        }
+
+        // Helper to get initials from user name
+        function getInitials(name) {
+            const parts = name.split(" ");
+            if (parts.length === 1) {
+                return parts[0][0].toUpperCase();
+            } else {
+                return parts[0][0].toUpperCase() + parts[1][0].toUpperCase();
+            }
+        }
+
+        // Logout functionality
+        function logout() {
+            document.getElementById('loginPage').style.display = 'flex';
+            document.getElementById('dashboard').style.display = 'none';
+            document.getElementById('userId').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Show specific page and hide others
+        function showPage(pageId) {
+            // Hide all pages
+            document.querySelectorAll('.page-navigation').forEach(page => {
+                page.style.display = 'none';
+            });
+            
+            // Show requested page
+            document.getElementById(pageId).style.display = 'block';
+            
+            // Update active menu item
+            document.querySelectorAll('.sidebar-menu li').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            // Set active class based on page
+            const menuItems = document.querySelectorAll('.sidebar-menu li');
+            if (pageId === 'dashboardPage') menuItems[0].classList.add('active');
+            else if (pageId === 'machineTypesPage' || pageId === 'addMachinePage' || pageId === 'machineDetailsPage') menuItems[1].classList.add('active');
+            else if (pageId === 'analyticsPage') menuItems[2].classList.add('active');
+            else if (pageId === 'alertsPage') menuItems[3].classList.add('active');
+            else if (pageId === 'maintenancePage') menuItems[4].classList.add('active');
+            else if (pageId === 'reportsPage') menuItems[5].classList.add('active');
+            else if (pageId === 'settingsPage') menuItems[6].classList.add('active');
+            
+            // If analytics page, reset selection
+            if (pageId === 'analyticsPage') {
+                showAnalyticsPage();
+            }
+        }
+
+        // Initialize charts for dashboard
+        function initializeCharts() {
+            // Overall Health Chart (Pie Chart)
+            new Chart(document.getElementById('overallHealthChart'), {
+                type: 'pie',
+                data: {
+                    labels: ['Healthy', 'Warning', 'Faulty'],
+                    datasets: [{
+                        data: [35, 5, 2],
+                        backgroundColor: [
+                            '#4cc9f0',
+                            '#f8961e',
+                            '#f72585'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            // Fault Trends Chart (Line Chart)
+            new Chart(document.getElementById('faultTrendsChart'), {
+                type: 'line',
+                data: {
+                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                    datasets: [{
+                        label: 'Fault Incidents',
+                        data: [5, 4, 6, 3, 2, 4],
+                        borderColor: '#f72585',
+                        tension: 0.1,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Analytics page functions
+        let analyticsCharts = {};
+        
+        function showAnalyticsPage() {
+            document.getElementById("analyticsCharts").style.display = "none";
+            document.getElementById("machineSelect").value = "all";
+        }
+        
+        function loadAnalytics() {
+            const machineType = document.getElementById("machineSelect").value;
+            const machineText = document.getElementById("machineSelect").options[document.getElementById("machineSelect").selectedIndex].text;
+            
+            // Show charts container
+            document.getElementById("analyticsCharts").style.display = "block";
+            document.getElementById("analyticsTitle").textContent = `Analytics for ${machineText}`;
+            
+            // Destroy old charts if they exist
+            for (let key in analyticsCharts) {
+                if (analyticsCharts[key]) {
+                    analyticsCharts[key].destroy();
+                }
+            }
+            
+            // Generate random data based on machine type
+            let tempData, vibData, powerData, voltageData, currentData, efficiencyData;
+            const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+            
+            if (machineType === 'all') {
+                // Data for all machines
+                tempData = [62, 65, 68, 70, 67, 65, 63];
+                vibData = [2.8, 3.1, 3.5, 3.8, 3.3, 3.0, 2.9];
+                powerData = [1.0, 1.2, 1.3, 1.1, 1.0, 0.9, 0.95];
+                voltageData = [218, 222, 225, 220, 219, 221, 223];
+                currentData = [4.0, 4.3, 4.7, 4.2, 4.1, 3.9, 4.0];
+                efficiencyData = [88, 86, 84, 87, 89, 90, 91];
+            } else {
+                // Machine-specific data
+                tempData = days.map(() => Math.floor(Math.random() * 20) + 60);
+                vibData = days.map(() => (Math.random() * 3 + 2).toFixed(1));
+                powerData = days.map(() => (Math.random() * 0.7 + 0.8).toFixed(1));
+                voltageData = days.map(() => Math.floor(Math.random() * 15) + 215);
+                currentData = days.map(() => (Math.random() * 1.5 + 3.5).toFixed(1));
+                efficiencyData = days.map(() => Math.floor(Math.random() * 15) + 80);
+            }
+            
+            // Create new charts
+            analyticsCharts.temperature = new Chart(document.getElementById('temperatureChart'), {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Temperature (°C)',
+                        data: tempData,
+                        borderColor: '#f72585',
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            analyticsCharts.vibration = new Chart(document.getElementById('vibrationChart'), {
+                type: 'bar',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Vibration (mm/s)',
+                        data: vibData,
+                        backgroundColor: '#4895ef'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            analyticsCharts.power = new Chart(document.getElementById('powerChart'), {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Power (kW)',
+                        data: powerData,
+                        borderColor: '#ff9e00',
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            analyticsCharts.voltage = new Chart(document.getElementById('voltageChart'), {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Voltage (V)',
+                        data: voltageData,
+                        borderColor: '#06d6a0',
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            analyticsCharts.current = new Chart(document.getElementById('currentChart'), {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Current (A)',
+                        data: currentData,
+                        borderColor: '#118ab2',
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+            
+            analyticsCharts.efficiency = new Chart(document.getElementById('efficiencyChart'), {
+                type: 'line',
+                data: {
+                    labels: days,
+                    datasets: [{
+                        label: 'Efficiency (%)',
+                        data: efficiencyData,
+                        borderColor: '#9d4edd',
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        // Maintenance history function
+        function viewMaintenanceHistory() {
+            alert('Maintenance history would be displayed here.');
+        }
+
+        // Form submission handler
+        document.getElementById('addMachineForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            alert('Machine added successfully!');
+            showPage('machineTypesPage');
+        });
+
+        // Simulate login on Enter key press
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+
+        // Initialize tooltips and other UI enhancements
+        document.addEventListener('DOMContentLoaded', function() {
+            // Any initialization code if needed
+        });
+        function editProfile() {
+    alert("Profile editing coming soon!");
+}
+
+ 
+    </script>
+</body>
+</html> 
